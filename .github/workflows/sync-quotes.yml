@@ -1,6 +1,9 @@
 name: Sync Taiwan Stock Quotes
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
   # PR runs test the real network without publishing any generated data.
   pull_request:
