@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "attemptedAt": "2026-12-01T06:05:01.779Z",
-  "lastSuccessAt": "2026-12-01T06:05:01.779Z",
+  "attemptedAt": "2026-12-02T02:40:50.807Z",
+  "lastSuccessAt": "2026-12-02T02:40:50.807Z",
   "status": "ok",
   "requested": 13,
   "updated": 13,
@@ -12,98 +12,98 @@
       "source": "TWSE MIS",
       "status": "ok",
       "accepted": 13,
-      "durationMs": 2649
+      "durationMs": 2549
     }
   ],
   "quotes": {
     "TWSE:2368": {
-      "price": 989,
-      "prevClose": 1020,
-      "quoteTime": "2026-12-01T05:30:00.000Z",
+      "price": 940,
+      "prevClose": 989,
+      "quoteTime": "2026-12-02T02:39:01.000Z",
       "quoteSource": "TWSE MIS",
       "priceType": "trade"
     },
     "TWSE:3231": {
-      "price": 167,
+      "price": 165,
       "prevClose": 167,
-      "quoteTime": "2026-12-01T05:30:00.000Z",
+      "quoteTime": "2026-12-02T02:39:47.000Z",
       "quoteSource": "TWSE MIS",
       "priceType": "trade"
     },
     "TWSE:2330": {
-      "price": 2280,
+      "price": 2305,
       "prevClose": 2280,
-      "quoteTime": "2026-12-01T05:30:00.000Z",
+      "quoteTime": "2026-12-02T02:39:10.000Z",
       "quoteSource": "TWSE MIS",
       "priceType": "trade"
     },
     "TWSE:2408": {
-      "price": 369,
-      "prevClose": 338.5,
-      "quoteTime": "2026-12-01T05:30:00.000Z",
+      "price": 370.5,
+      "prevClose": 369,
+      "quoteTime": "2026-12-02T02:38:51.000Z",
       "quoteSource": "TWSE MIS",
       "priceType": "trade"
     },
     "TWSE:6505": {
-      "price": 90,
-      "prevClose": 90.1,
-      "quoteTime": "2026-12-01T05:30:00.000Z",
+      "price": 87.2,
+      "prevClose": 90,
+      "quoteTime": "2026-12-02T02:36:18.000Z",
       "quoteSource": "TWSE MIS",
       "priceType": "trade"
     },
     "TPEX:6147": {
-      "price": 153,
-      "prevClose": 139.5,
-      "quoteTime": "2026-12-01T05:30:00.000Z",
+      "price": 147.5,
+      "prevClose": 153,
+      "quoteTime": "2026-12-02T02:39:22.000Z",
       "quoteSource": "TWSE MIS",
       "priceType": "trade"
     },
     "TWSE:2449": {
-      "price": 200,
-      "prevClose": 194.5,
-      "quoteTime": "2026-12-01T05:30:00.000Z",
+      "price": 197.5,
+      "prevClose": 200,
+      "quoteTime": "2026-12-02T02:39:06.000Z",
       "quoteSource": "TWSE MIS",
       "priceType": "trade"
     },
     "TWSE:8021": {
-      "price": 311,
-      "prevClose": 283,
-      "quoteTime": "2026-12-01T05:30:00.000Z",
+      "price": 303,
+      "prevClose": 311,
+      "quoteTime": "2026-12-02T02:37:03.000Z",
       "quoteSource": "TWSE MIS",
       "priceType": "trade"
     },
     "TWSE:1101": {
-      "price": 25.3,
-      "prevClose": 25.55,
-      "quoteTime": "2026-12-01T05:30:00.000Z",
+      "price": 25.05,
+      "prevClose": 25.3,
+      "quoteTime": "2026-12-02T02:39:19.000Z",
       "quoteSource": "TWSE MIS",
       "priceType": "trade"
     },
     "TWSE:1303": {
-      "price": 267,
-      "prevClose": 259,
-      "quoteTime": "2026-12-01T05:30:00.000Z",
+      "price": 262,
+      "prevClose": 267,
+      "quoteTime": "2026-12-02T02:39:40.000Z",
       "quoteSource": "TWSE MIS",
       "priceType": "trade"
     },
     "TWSE:00981A": {
-      "price": 23.48,
-      "prevClose": 23.04,
-      "quoteTime": "2026-12-01T05:30:00.000Z",
+      "price": 23.17,
+      "prevClose": 23.48,
+      "quoteTime": "2026-12-02T02:39:04.000Z",
       "quoteSource": "TWSE MIS",
       "priceType": "trade"
     },
     "TWSE:5269": {
       "price": 1175,
-      "prevClose": 1150,
-      "quoteTime": "2026-12-01T05:30:00.000Z",
+      "prevClose": 1175,
+      "quoteTime": "2026-12-02T02:34:42.000Z",
       "quoteSource": "TWSE MIS",
       "priceType": "trade"
     },
     "TWSE:0050": {
-      "price": 97.9,
-      "prevClose": 96.9,
-      "quoteTime": "2026-12-01T05:30:00.000Z",
+      "price": 97.95,
+      "prevClose": 97.9,
+      "quoteTime": "2026-12-02T02:39:09.000Z",
       "quoteSource": "TWSE MIS",
       "priceType": "trade"
     }
