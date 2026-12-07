@@ -1,18 +1,18 @@
 {
   "schemaVersion": 1,
-  "attemptedAt": "2026-12-07T06:35:50.950Z",
-  "lastSuccessAt": "2026-12-07T06:35:50.950Z",
+  "attemptedAt": "2026-12-07T12:41:18.493Z",
+  "lastSuccessAt": "2026-12-07T12:41:18.493Z",
   "status": "ok",
-  "requested": 13,
-  "updated": 13,
+  "requested": 17,
+  "updated": 17,
   "missing": [],
   "timedOut": false,
   "sources": [
     {
       "source": "TWSE MIS",
       "status": "ok",
-      "accepted": 13,
-      "durationMs": 1200
+      "accepted": 17,
+      "durationMs": 752
     }
   ],
   "quotes": {
@@ -103,6 +103,34 @@
     "TWSE:0050": {
       "price": 91.65,
       "prevClose": 96.4,
+      "quoteTime": "2026-12-07T05:30:00.000Z",
+      "quoteSource": "TWSE MIS",
+      "priceType": "trade"
+    },
+    "TWSE:3017": {
+      "price": 2570,
+      "prevClose": 2855,
+      "quoteTime": "2026-12-07T05:30:00.000Z",
+      "quoteSource": "TWSE MIS",
+      "priceType": "trade"
+    },
+    "TWSE:2059": {
+      "price": 6555,
+      "prevClose": 7210,
+      "quoteTime": "2026-12-07T05:30:00.000Z",
+      "quoteSource": "TWSE MIS",
+      "priceType": "trade"
+    },
+    "TWSE:8046": {
+      "price": 675,
+      "prevClose": 750,
+      "quoteTime": "2026-12-07T05:30:00.000Z",
+      "quoteSource": "TWSE MIS",
+      "priceType": "trade"
+    },
+    "TWSE:2383": {
+      "price": 4025,
+      "prevClose": 4470,
       "quoteTime": "2026-12-07T05:30:00.000Z",
       "quoteSource": "TWSE MIS",
       "priceType": "trade"
