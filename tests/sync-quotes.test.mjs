@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { syncQuotes, parseMis, parseCnyes, parseYahoo, requestJson, runSync } from '../scripts/sync-quotes.mjs';
+import { verifyQuoteReport } from '../scripts/verify-quote-report.mjs';
 
 const now = () => new Date('2026-11-03T03:00:00Z');
 const tw = { symbol: '2330', market: 'TWSE', status: 'active', trackLive: true };
@@ -133,4 +134,58 @@ test('file integration publishes only quotes.json; portfolio and HTML remain byt
   assert.deepEqual(failed.quotes, saved.quotes);
   assert.equal(await fs.readFile(path.join(dir, 'portfolio.json'), 'utf8'), input);
   assert.equal(await fs.readFile(path.join(dir, 'index.html'), 'utf8'), '<!-- unchanged -->');
+});
+
+test('file sync covers a new trade, deduplicates an add-on, and stops requesting fully exited symbols', async t => {
+  const dir = await fs.mkdtemp(path.join(process.cwd(), '.sync-test-'));
+  t.after(() => fs.rm(dir, { recursive: true, force: true }));
+  const pfile = path.join(dir, 'portfolio.json'), qfile = path.join(dir, 'quotes.json'), html = path.join(dir, 'index.html');
+  await fs.writeFile(html, '<!-- unchanged -->');
+  const original = { ...tw, id: 'synthetic-core', shares: 4, buyPrice: 90 };
+  const toExit = { ...otc, id: 'synthetic-to-exit', shares: 2, buyPrice: 85 };
+  const added = { ...etf, id: 'synthetic-first-buy', shares: 8, buyPrice: 51 };
+  const addOn = { ...tw, id: 'synthetic-add-on', shares: 3, buyPrice: 105 };
+  const exit = p => ({ ...p, status: 'exited', trackLive: false, exitPrice: 111, exitDate: '2026-11-03' });
+  const stages = [
+    { lots: [original, toExit], symbols: [tw, otc] },
+    { lots: [added, original, addOn, exit(toExit)], symbols: [etf, tw] },
+    { lots: [exit(original), exit(toExit), added, exit(addOn)], symbols: [etf] }
+  ];
+  for (const { lots, symbols } of stages) {
+    const input = JSON.stringify({ positions: lots }, null, 2) + '\n';
+    await fs.writeFile(pfile, input);
+    const requests = [];
+    const report = await runSync({ rootDir: dir, now, fetchImpl: async url => {
+      requests.push(new URL(url).searchParams.get('ex_ch'));
+      // Return the old/exited symbols too; the job must ignore unrequested results.
+      return response(mis([tw, otc, etf]));
+    } });
+    const expectedKeys = symbols.map(p => `${p.market}:${p.symbol}`);
+    assert.deepEqual(requests, [symbols.map(p => `${p.market === 'TPEX' ? 'otc' : 'tse'}_${p.symbol}.tw`).join('|')]);
+    assert.deepEqual(Object.keys(report.quotes).sort(), [...expectedKeys].sort());
+    assert.equal(report.status, 'ok');
+    assert.equal(report.requested, expectedKeys.length);
+    assert.equal(report.updated, expectedKeys.length);
+    assert.deepEqual(JSON.parse(await fs.readFile(qfile, 'utf8')), report);
+    verifyQuoteReport({ positions: lots }, report);
+    assert.equal(await fs.readFile(pfile, 'utf8'), input);
+    assert.equal(await fs.readFile(html, 'utf8'), '<!-- unchanged -->');
+  }
+});
+
+test('report verification rejects wrong coverage, missing quotes, invalid prices and exited keys', async () => {
+  const data = { positions: [tw, { ...tw }, { ...otc, status: 'exited', trackLive: false }] };
+  const valid = await syncQuotes(data, {}, { now, fetchImpl: async () => response(mis([tw])) });
+  verifyQuoteReport(data, valid);
+  for (const mutate of [
+    q => { q.requested = 2; },
+    q => { q.updated = 0; },
+    q => { q.quotes = {}; },
+    q => { q.quotes['TWSE:2330'].price = -1; },
+    q => { q.quotes['TPEX:6147'] = q.quotes['TWSE:2330']; },
+  ]) {
+    const broken = structuredClone(valid);
+    mutate(broken);
+    assert.throws(() => verifyQuoteReport(data, broken), assert.AssertionError);
+  }
 });

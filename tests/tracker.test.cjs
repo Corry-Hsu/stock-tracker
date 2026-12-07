@@ -5,7 +5,11 @@ const vm = require('node:vm');
 const path = require('node:path');
 const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
 const source = [...html.matchAll(/<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/g)].at(-1)[1];
-const seed = JSON.parse(fs.readFileSync(path.join(__dirname, '../portfolio.json'), 'utf8'));
+// Fixed scenarios never load the user's evolving positions or the offline backup.
+const seed = require('./fixtures/portfolio.json');
+const embeddedPattern = /^    let DEFAULT_PORTFOLIO_JSON = (\{[\s\S]*?^\});/m;
+assert.match(source, embeddedPattern);
+const fixtureSource = source.replace(embeddedPattern, () => '    let DEFAULT_PORTFOLIO_JSON = ' + JSON.stringify(seed) + ';');
 function app(fetch = async () => { throw Error('offline'); }, timers = {}) {
   const nodes = new Map(), storage = new Map(), events = new Map();
   const element = id => {
@@ -18,10 +22,11 @@ function app(fetch = async () => { throw Error('offline'); }, timers = {}) {
     localStorage: { getItem: k => storage.get(k), setItem: (k,v) => storage.set(k,v) },
     window: { addEventListener(name, callback){ events.set(name, callback); }, innerWidth: 1200 },
     document: { getElementById: element, querySelectorAll: () => [], documentElement: element('html') } });
-  vm.runInContext(source, ctx);
+  vm.runInContext(fixtureSource, ctx);
   const run = expression => vm.runInContext(expression,ctx);
   run('showToast = msg => { window.lastToast = msg; };');
-  return { ctx, run, element, storage, events };
+  const position = id => `portfolioData.positions.find(p => p.id === ${JSON.stringify(id)})`;
+  return { ctx, run, element, storage, events, position };
 }
 
 function cloudReport(overrides = {}) {
@@ -31,7 +36,7 @@ function cloudReport(overrides = {}) {
     } }, ...overrides };
 }
 
-test('November simulated trades preserve dates, FIFO shares and auditable estimated exits', () => {
+test('synthetic historical trades preserve dates, FIFO shares and auditable estimated exits', () => {
   const exits=seed.positions.filter(p=>p.exitDate==='2026-11-09');
   assert.equal(exits.length,4);
   for(const p of exits) {
@@ -46,7 +51,7 @@ test('November simulated trades preserve dates, FIFO shares and auditable estima
   const tsmcExit=exits.find(p=>p.symbol==='2330');
   assert.equal(tsmcExit.buyPrice,2500);
   assert.equal(tsmcExit.shares,5);
-  assert.equal(seed.positions.find(p=>p.id==='tw-2330-20261013').shares,5);
+  assert.equal(seed.positions.find(p=>p.id==='fixture-core').shares,5);
   assert.equal(exits.find(p=>p.symbol==='00981A').buyPrice,29.15);
   const purchases=seed.positions.filter(p=>p.tradeDate==='2026-11-17');
   assert.equal(purchases.length,2);
@@ -55,7 +60,7 @@ test('November simulated trades preserve dates, FIFO shares and auditable estima
 
 function olderBrowserPortfolio() {
   const old=structuredClone(seed);
-  old.positions=old.positions.filter(p=>!['tw-2330-20261109-exit','tw-2454-20261109-exit','tw-2330-20261117','tw-0050-20261117'].includes(p.id));
+  old.positions=old.positions.filter(p=>!['fixture-split-exit','fixture-unknown-cost-exit','fixture-nov-add','fixture-new-symbol'].includes(p.id));
   for(const rule of seed.settings.positionDisposals) {
     const p=old.positions.find(p=>p.id===rule.sourceId);
     p.status='active';p.trackLive=true;p.shares=rule.expectedShares;
@@ -68,28 +73,28 @@ test('published disposals update older caches once, preserve edited costs and ne
   const a=app();a.ctx.cached=olderBrowserPortfolio();a.storage.clear();
   a.run('localStorage.setItem(STORAGE_KEY, JSON.stringify(cached)); portfolioData=loadPortfolioState();');
   const after=JSON.parse(a.run('JSON.stringify(portfolioData)'));
-  const partial=after.positions.find(p=>p.id==='tw-2330-20261109-exit');
+  const partial=after.positions.find(p=>p.id==='fixture-split-exit');
   assert.equal(partial.shares,5);assert.equal(partial.buyPrice,2501);
   assert.ok(partial.note.startsWith('local note preserved'));
-  assert.equal(after.positions.find(p=>p.id==='tw-2330-20261013').shares,5);
-  assert.equal(after.positions.find(p=>p.id==='tw-3017-20260929').status,'exited');
-  assert.equal(after.positions.find(p=>p.id==='tw-00981A-20261020').status,'exited');
+  assert.equal(after.positions.find(p=>p.id==='fixture-core').shares,5);
+  assert.equal(after.positions.find(p=>p.id==='fixture-full-exit').status,'exited');
+  assert.equal(after.positions.find(p=>p.id==='fixture-etf-exit').status,'exited');
   const before=a.run('JSON.stringify(portfolioData)');a.run('portfolioData=loadPortfolioState();');
   assert.equal(a.run('JSON.stringify(portfolioData)'),before);
-  a.run('portfolioData.positions=portfolioData.positions.filter(p=>p.id!=="tw-2330-20261109-exit");savePortfolioState();portfolioData=loadPortfolioState();');
-  assert.equal(a.run('portfolioData.positions.some(p=>p.id==="tw-2330-20261109-exit")'),false);
-  assert.equal(a.run('portfolioData.positions.find(p=>p.id==="tw-2330-20261013").shares'),5);
+  a.run('portfolioData.positions=portfolioData.positions.filter(p=>p.id!=="fixture-split-exit");savePortfolioState();portfolioData=loadPortfolioState();');
+  assert.equal(a.run('portfolioData.positions.some(p=>p.id==="fixture-split-exit")'),false);
+  assert.equal(a.run('portfolioData.positions.find(p=>p.id==="fixture-core").shares'),5);
 });
 
 test('disposal migration preserves conflicting local quantities and deleted source lots',()=>{
   const a=app();const old=olderBrowserPortfolio();
-  old.positions.find(p=>p.id==='tw-2330-20261013').shares=99;
-  old.positions=old.positions.filter(p=>p.id!=='tw-3017-20260929');
+  old.positions.find(p=>p.id==='fixture-core').shares=99;
+  old.positions=old.positions.filter(p=>p.id!=='fixture-full-exit');
   a.ctx.cached=old;a.storage.clear();
   a.run('localStorage.setItem(STORAGE_KEY, JSON.stringify(cached));portfolioData=loadPortfolioState();');
-  assert.equal(a.run('portfolioData.positions.find(p=>p.id==="tw-2330-20261013").shares'),99);
-  assert.equal(a.run('portfolioData.positions.some(p=>p.id==="tw-2330-20261109-exit")'),false);
-  assert.equal(a.run('portfolioData.positions.some(p=>p.id==="tw-3017-20260929")'),false);
+  assert.equal(a.run('portfolioData.positions.find(p=>p.id==="fixture-core").shares'),99);
+  assert.equal(a.run('portfolioData.positions.some(p=>p.id==="fixture-split-exit")'),false);
+  assert.equal(a.run('portfolioData.positions.some(p=>p.id==="fixture-full-exit")'),false);
 });
 
 test('page startup overlays cloud quotes onto cached local holdings', async () => {
@@ -99,39 +104,40 @@ test('page startup overlays cloud quotes onto cached local holdings', async () =
     return { ok: true, json: async () => url === './portfolio.json' ? seed : cloudReport() };
   });
   a.ctx.location = { protocol: 'https:', hostname: 'localhost', pathname: '/' };
-  a.run('portfolioData.positions[3].shares = 999; portfolioData.positions[3].note = "cached local note"; savePortfolioState();');
+  a.run(`${a.position('fixture-core')}.shares = 999; ${a.position('fixture-core')}.note = "cached local note"; savePortfolioState();`);
   await a.events.get('DOMContentLoaded')();
   assert.deepEqual(calls.map(url => url.split('?')[0]), ['./portfolio.json', './quotes.json']);
-  assert.equal(a.run('portfolioData.positions[3].shares'), 999);
-  assert.equal(a.run('portfolioData.positions[3].note'), 'cached local note');
-  assert.equal(a.run('portfolioData.positions[3].currentPrice'), 2345);
+  assert.equal(a.run(`${a.position('fixture-core')}.shares`), 999);
+  assert.equal(a.run(`${a.position('fixture-core')}.note`), 'cached local note');
+  assert.equal(a.run(`${a.position('fixture-core')}.currentPrice`), 2345);
 });
 
 test('explicit new trades reach existing browser portfolios once without losing local edits or repeating deleted trades', () => {
   const a = app();
   const original = structuredClone(seed);
   original.positions = original.positions.filter(p => !seed.settings.positionAdditions.includes(p.id));
-  original.positions[0].shares = 777;
-  original.positions[0].note = 'preserve local note';
-  original.positions.splice(1, 1); // A user's earlier deletion must stay deleted.
+  const edited = original.positions.find(p => p.id === 'fixture-core');
+  edited.shares = 777;
+  edited.note = 'preserve local note';
+  original.positions = original.positions.filter(p => p.id !== 'fixture-yahoo'); // A user's earlier deletion must stay deleted.
   a.ctx.cached = original;
   a.storage.clear();
   a.run('localStorage.setItem(STORAGE_KEY, JSON.stringify(cached)); portfolioData = loadPortfolioState();');
   const first = JSON.parse(a.run('JSON.stringify(portfolioData)'));
   for (const p of original.positions) assert.deepEqual(first.positions.find(item => item.id === p.id), p);
-  assert.equal(first.positions.some(p => p.id === seed.positions[1].id), false);
+  assert.equal(first.positions.some(p => p.id === 'fixture-yahoo'), false);
   for (const id of seed.settings.positionAdditions) assert.equal(first.positions.filter(p => p.id === id).length, 1);
   a.run('portfolioData = loadPortfolioState();');
   assert.equal(a.run('portfolioData.positions.length'), first.positions.length);
-  a.run('portfolioData.positions = portfolioData.positions.filter(p => p.id !== "tw-5269-20261103"); savePortfolioState(); portfolioData = loadPortfolioState();');
-  assert.equal(a.run('portfolioData.positions.some(p => p.id === "tw-5269-20261103")'), false);
+  a.run('portfolioData.positions = portfolioData.positions.filter(p => p.id !== "fixture-added"); savePortfolioState(); portfolioData = loadPortfolioState();');
+  assert.equal(a.run('portfolioData.positions.some(p => p.id === "fixture-added")'), false);
 });
 
 test('deployed page reads one cloud snapshot with no proxies and preserves all holdings fields', async () => {
   const calls = [];
   const a = app(async (url, options) => { calls.push({ url, options }); return { ok: true, json: async () => cloudReport() }; });
   a.ctx.location = { protocol: 'https:', hostname: 'corry-hsu.github.io', pathname: '/stock-tracker/' };
-  a.run('portfolioData.positions[3].shares = 777; portfolioData.positions[3].note = "local edit"; savePortfolioState(); portfolioData = loadPortfolioState();');
+  a.run(`${a.position('fixture-core')}.shares = 777; ${a.position('fixture-core')}.note = "local edit"; savePortfolioState(); portfolioData = loadPortfolioState();`);
   const before = JSON.parse(a.run('JSON.stringify(portfolioData)'));
   await a.run('syncNetworkQuotes()');
   const after = JSON.parse(a.run('JSON.stringify(portfolioData)'));
@@ -146,7 +152,7 @@ test('deployed page reads one cloud snapshot with no proxies and preserves all h
     if (old.symbol === '2330' && old.status === 'active') assert.equal(p.currentPrice, 2345);
     else assert.deepEqual(p, old);
   }
-  assert.match(a.run('quoteLabel(portfolioData.positions[3])'), /行情.*可能延遲/);
+  assert.match(a.run(`quoteLabel(${a.position('fixture-core')})`), /行情.*可能延遲/);
   assert.equal(a.element('btnLiveFetch').disabled, false);
 });
 
@@ -154,16 +160,17 @@ test('cloud merge never restores deleted lots, changes manual prices, locked tra
   let resolveFetch;
   const a = app(() => new Promise(resolve => { resolveFetch = resolve; }));
   a.ctx.location = { protocol: 'https:', hostname: 'localhost', pathname: '/' };
-  a.run('portfolioData.positions[3].quoteSource = "manual"; portfolioData.positions[3].currentPrice = 3456;');
+  a.run(`${a.position('fixture-core')}.quoteSource = "manual"; ${a.position('fixture-core')}.currentPrice = 3456;`);
   const pending = a.run('syncNetworkQuotes()');
-  a.run('portfolioData.positions[5].currentPrice = 3457; portfolioData.positions.splice(10, 1);');
+  a.run(`${a.position('fixture-2330-other')}.currentPrice = 3457; portfolioData.positions = portfolioData.positions.filter(p => p.id !== "fixture-delete-during-fetch");`);
   resolveFetch({ ok: true, json: async () => cloudReport() });
   await pending;
   assert.equal(a.run('portfolioData.positions.length'), seed.positions.length - 1);
-  assert.equal(a.run('portfolioData.positions[3].currentPrice'), 3456);
-  assert.equal(a.run('portfolioData.positions[5].currentPrice'), 3457);
-  assert.match(a.run('quoteLabel(portfolioData.positions[3])'), /手動/);
-  assert.equal(a.run('portfolioData.positions.find(p => p.id === "tw-2330-20260929-exit").exitPrice'), 2480);
+  assert.equal(a.run(a.position('fixture-delete-during-fetch')), undefined);
+  assert.equal(a.run(`${a.position('fixture-core')}.currentPrice`), 3456);
+  assert.equal(a.run(`${a.position('fixture-2330-other')}.currentPrice`), 3457);
+  assert.match(a.run(`quoteLabel(${a.position('fixture-core')})`), /手動/);
+  assert.equal(a.run('portfolioData.positions.find(p => p.id === "fixture-old-locked").exitPrice'), 2480);
 });
 
 test('cloud failures preserve data, expose source errors, fall back from raw host and restore the button', async () => {
@@ -214,11 +221,50 @@ test('cloud rejects invalid schemas and invalid, stale, future or regressing pri
     assert.equal(a.run('JSON.stringify(portfolioData)'), before);
   }
 });
-test('embedded fallback and deployed JSON agree and validate', () => {
-  const a=app();
-  assert.deepEqual(JSON.parse(a.run('JSON.stringify(DEFAULT_PORTFOLIO_JSON)')), seed);
-  assert.equal(a.run('validatePortfolio(portfolioData).positions.length'),seed.positions.length);
-});
+for (const [label, read] of [
+  ['deployed portfolio', () => JSON.parse(fs.readFileSync(path.join(__dirname, '../portfolio.json'), 'utf8'))],
+  ['embedded offline fallback', () => JSON.parse(source.match(embeddedPattern)[1])]
+]) {
+  test(`${label} independently validates and preserves positions through grouping and totals`, () => {
+    const a = app();
+    const data = read();
+    assert.equal(data.schemaVersion, '1.0');
+    assert.equal(data.currency, 'TWD');
+    assert.ok(data.portfolioName.trim());
+    a.ctx.sample = data;
+    const before = JSON.stringify(data);
+    a.run('portfolioData = validatePortfolio(sample); renderKPIs();');
+    const lots = data.positions.filter(p => p.status === 'active');
+    const groups = a.run('groupPositionsBySymbol(portfolioData.positions.filter(p => p.status === "active"), "active")');
+    const groupByKey = new Map(groups.map(g => [g.market + ':' + g.symbol, g]));
+    assert.equal(groupByKey.size, new Set(lots.map(p => p.market + ':' + p.symbol)).size);
+    assert.equal(groups.length, groupByKey.size);
+    for (const [key, group] of groupByKey) {
+      const expected = lots.filter(p => p.market + ':' + p.symbol === key);
+      assert.deepEqual(Array.from(group.items, p => p.id).sort(), expected.map(p => p.id).sort());
+      assert.equal(group.totalShares, expected.reduce((sum, p) => sum + p.shares, 0));
+      assert.ok(Math.abs(group.totalCost - expected.reduce((sum, p) => sum + p.shares * p.buyPrice, 0)) < 1e-7);
+    }
+    const mv = lots.reduce((sum, p) => sum + p.shares * p.currentPrice, 0);
+    assert.equal(a.element('kpiMarketValue').textContent, a.run(`fmtCurrency(${mv})`));
+    assert.equal(JSON.stringify(data), before);
+    const positions = new Map(data.positions.map(p => [p.id, p]));
+    const additions = data.settings?.positionAdditions ?? [];
+    assert.ok(Array.isArray(additions));
+    assert.equal(new Set(additions).size, additions.length);
+    for (const id of additions) assert.ok(positions.has(id), `missing addition: ${id}`);
+    const disposals = data.settings?.positionDisposals ?? [];
+    assert.ok(Array.isArray(disposals));
+    assert.equal(new Set(disposals.map(rule => rule.id)).size, disposals.length);
+    for (const { id, sourceId, exitId, shares, expectedShares } of disposals) {
+      assert.ok(typeof id === 'string' && id.length);
+      assert.ok(positions.has(sourceId));
+      assert.equal(positions.get(exitId)?.status, 'exited');
+      assert.equal(positions.get(exitId)?.shares, shares);
+      assert.ok(Number.isSafeInteger(expectedShares) && expectedShares >= shares);
+    }
+  });
+}
 test('reject malformed holdings before applying data', () => {
   const a=app();
   for (const change of ['p.shares=-1','p.shares=1.5','p.buyPrice=null','p.currentPrice="12"','p.currentPrice=Infinity','p.symbol="<script>"','p.market="BAD"','p.status="bad"','p.trackLive=false','p.name=""']) {
@@ -241,12 +287,12 @@ test('partial success uses daily previous close, records quote time and leaves e
   });
   const exited=a.run('JSON.stringify(portfolioData.positions.filter(p=>p.status==="exited"))');
   await a.run('syncNetworkQuotes()');
-  assert.equal(a.run('portfolioData.positions[1].currentPrice'),3200);
-  assert.equal(a.run('portfolioData.positions[1].prevClose'),3100);
-  assert.equal(a.run('portfolioData.positions[2].currentPrice'),seed.positions[2].currentPrice);
+  assert.equal(a.run(`${a.position('fixture-yahoo')}.currentPrice`),3200);
+  assert.equal(a.run(`${a.position('fixture-yahoo')}.prevClose`),3100);
+  assert.equal(a.run(`${a.position('fixture-single')}.currentPrice`),seed.positions.find(p => p.id === 'fixture-single').currentPrice);
   assert.equal(a.run('JSON.stringify(portfolioData.positions.filter(p=>p.status==="exited"))'),exited);
   assert.match(a.element('statusText').textContent, new RegExp('1/' + seed.positions.filter(p => p.status === 'active' && p.trackLive).length));
-  assert.match(a.run('quoteLabel(portfolioData.positions[1])'),/Yahoo/);
+  assert.match(a.run(`quoteLabel(${a.position('fixture-yahoo')})`),/Yahoo/);
 });
 test('invalid payload never overwrites a stored price', async()=>{
   const a=app(async()=>({ok:true,json:async()=>({contents:'{"chart":{"result":[{"meta":{"regularMarketPrice":-10}}]}}'})}));
@@ -254,12 +300,12 @@ test('invalid payload never overwrites a stored price', async()=>{
   assert.equal(a.run('JSON.stringify(portfolioData)'),before);
 });
 test('exiting a position while its quote is in flight preserves it', async()=>{
-  const a=app(async()=>{ a.run('portfolioData.positions[1].status="exited"; portfolioData.positions[1].trackLive=false; portfolioData.positions[1].exitPrice=3333;');
+  const a=app(async()=>{ a.run(`${a.position('fixture-yahoo')}.status="exited"; ${a.position('fixture-yahoo')}.trackLive=false; ${a.position('fixture-yahoo')}.exitPrice=3333;`);
     return {ok:true,json:async()=>({contents:JSON.stringify({chart:{result:[{meta:{regularMarketPrice:3400,regularMarketTime:1793151000}}]}})})};
   });
   await a.run('syncNetworkQuotes()');
-  assert.equal(a.run('portfolioData.positions[1].currentPrice'),seed.positions[1].currentPrice);
-  assert.equal(a.run('portfolioData.positions[1].exitPrice'),3333);
+  assert.equal(a.run(`${a.position('fixture-yahoo')}.currentPrice`),seed.positions.find(p => p.id === 'fixture-yahoo').currentPrice);
+  assert.equal(a.run(`${a.position('fixture-yahoo')}.exitPrice`),3333);
 });
 test('KPI matches sum of the active positions and excludes unknown exited costs',()=>{
   const a=app(); a.run('renderKPIs()');
@@ -272,12 +318,12 @@ test('KPI matches sum of the active positions and excludes unknown exited costs'
   assert.equal(a.element('kpiRealizedPnl').textContent,a.run('fmtSignedCurrency('+realized+')'));
 });
 test('edit saves notes and TPEX market; invalid shares do not mutate portfolio',()=>{
-  const a=app(); a.run('openPositionModal(portfolioData.positions[0])');
+  const a=app(); a.run(`openPositionModal(${a.position('fixture-full-exit')})`);
   a.element('formNote').value='updated note'; a.element('formMarket').value='TPEX';
   a.run('handlePositionFormSubmit({preventDefault(){}})');
-  assert.equal(a.run('portfolioData.positions[0].note'),'updated note');
-  assert.equal(a.run('portfolioData.positions[0].market'),'TPEX');
-  assert.equal(a.run('portfolioData.positions[0].quoteSource'),'manual');
+  assert.equal(a.run(`${a.position('fixture-full-exit')}.note`),'updated note');
+  assert.equal(a.run(`${a.position('fixture-full-exit')}.market`),'TPEX');
+  assert.equal(a.run(`${a.position('fixture-full-exit')}.quoteSource`),'manual');
   const before=a.run('JSON.stringify(portfolioData)');
   a.element('formShares').value='0'; a.run('handlePositionFormSubmit({preventDefault(){}})');
   assert.equal(a.run('JSON.stringify(portfolioData)'),before);
@@ -389,14 +435,14 @@ test('only renders second-level detail toggle for symbols with 2 or more lots', 
   const desktopHtml = a.element('activeTableBody').innerHTML;
   const mobileHtml = a.element('activeMobileCards').innerHTML;
 
-  // Single-lot symbols (e.g., 3017, 2368, 3231) must NOT have toggle-group buttons or "明細 (1)" / "共 1 筆"
+  // Single-lot symbols (e.g., 2368 or 3231) must NOT have toggle-group buttons or "明細 (1)" / "共 1 筆"
   assert.ok(!desktopHtml.includes('明細 (1)'));
   assert.ok(!mobileHtml.includes('分批明細 (1)'));
   assert.ok(!desktopHtml.includes('共 1 筆'));
-  assert.ok(!desktopHtml.includes('data-group-key="active:TWSE:3017"'));
-  assert.ok(!mobileHtml.includes('data-group-key="active:TWSE:3017"'));
+  assert.ok(!desktopHtml.includes('data-group-key="active:TWSE:2368"'));
+  assert.ok(!mobileHtml.includes('data-group-key="active:TWSE:2368"'));
 
-  // Multi-lot symbols (2330 has 5 lots, 2408 has 2 lots, 6147 has 2 lots, 1303 has 2 lots, 00981A has 2 lots) MUST have toggle-group buttons
+  // Multi-lot symbols in the synthetic fixture MUST have toggle-group buttons
   assert.ok(desktopHtml.includes('data-group-key="active:TWSE:2330"'));
   assert.ok(desktopHtml.includes('▼ 明細 (' + seed.positions.filter(p => p.symbol === '2330' && p.status === 'active').length + ')'));
   assert.ok(desktopHtml.includes('data-group-key="active:TWSE:2408"'));
@@ -469,7 +515,7 @@ test('parallel batch success renders while other sources are pending and deadlin
   }, { setTimeout: (fn, ms) => setTimeout(fn, ms === 12000 ? 50 : 500) });
   const pending = a.run('syncNetworkQuotes()');
   await new Promise(resolve => setTimeout(resolve, 10));
-  assert.equal(a.run('portfolioData.positions[1].currentPrice'), 3200);
+  assert.equal(a.run(`${a.position('fixture-yahoo')}.currentPrice`), 3200);
   assert.match(a.element('statusText').textContent, /同步中/);
   assert.equal(a.element('btnLiveFetch').disabled, true);
   assert.ok(signals.length >= 3);
@@ -521,4 +567,34 @@ test('allocation overview escapes imported names and handles an empty portfolio'
   assert.ok(!a.element('allocationStrip').innerHTML.includes('<img'));
   a.run('portfolioData.positions = []; renderAllocationOverview();');
   assert.match(a.element('allocationStrip').innerHTML, /新增持倉/);
+});
+
+test('deployed refresh updates new and add-on lots while keeping the exited lot locked', async () => {
+  const next = structuredClone(seed);
+  const core = next.positions.find(p => p.id === 'fixture-core');
+  const addOn = { ...core, id: 'fixture-latest-add-on', shares: 2, buyPrice: 2190, note: '加碼測試' };
+  const newTrade = { ...core, id: 'fixture-latest-new-symbol', symbol: '9999', shares: 7, buyPrice: 91, note: '新買進測試' };
+  const exited = next.positions.find(p => p.id === 'fixture-old-locked');
+  next.positions.unshift(newTrade, addOn); // Reordering the published JSON must not break startup.
+  next.settings.positionAdditions.push(addOn.id, newTrade.id);
+  const report = cloudReport({ updated: 2, requested: 2 });
+  report.quotes['TWSE:9999'] = { ...report.quotes['TWSE:2330'], price: 105 };
+  const a = app(async url => ({ ok: true, json: async () => url === './portfolio.json' ? structuredClone(next) : report }));
+  a.ctx.location = { protocol: 'https:', hostname: 'localhost', pathname: '/' };
+  a.run(`${a.position(core.id)}.note = '本機備註'; savePortfolioState();`);
+  for (let repeat = 0; repeat < 2; repeat++) {
+    await a.events.get('DOMContentLoaded')();
+    const positions = JSON.parse(a.run('JSON.stringify(portfolioData.positions)'));
+    for (const [lot, price] of [[addOn, 2345], [newTrade, 105]]) {
+      const matching = positions.filter(p => p.id === lot.id);
+      assert.equal(matching.length, 1);
+      const p = matching[0];
+      assert.equal(p.currentPrice, price);
+      assert.equal(p.shares, lot.shares);
+      assert.equal(p.buyPrice, lot.buyPrice);
+      assert.equal(p.note, lot.note);
+    }
+    assert.deepEqual(positions.find(p => p.id === exited.id), exited);
+    assert.equal(positions.find(p => p.id === core.id).note, '本機備註');
+  }
 });

@@ -27,30 +27,36 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
-          node-version: '22'
+          node-version: '24'
+          package-manager-cache: false
       - name: Test before fetching
         run: node --test tests/*.test.*
       - name: Fetch quotes with source diagnostics
         id: fetch
-        continue-on-error: true
         run: node scripts/sync-quotes.mjs
       - name: Verify generated data and holdings invariants
-        if: steps.fetch.outcome != 'skipped'
+        id: verify
+        if: ${{ !cancelled() && (steps.fetch.outcome == 'success' || steps.fetch.outcome == 'failure') }}
         run: |
           node --test tests/*.test.*
           git diff --exit-code -- portfolio.json index.html
+          if git diff --quiet -- quotes.json; then
+            echo "No new quote report was generated" >&2
+            exit 1
+          fi
+          node scripts/verify-quote-report.mjs
       - name: Upload diagnostics (including failures)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: quote-sync-${{ github.run_id }}
           path: quotes.json
           if-no-files-found: warn
       - name: Publish quotes only on the default branch
-        if: github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch
+        if: ${{ !cancelled() && steps.verify.outcome == 'success' && github.event_name != 'pull_request' && github.ref_name == github.event.repository.default_branch }}
         run: |
           test -f quotes.json
           git config user.name 'github-actions[bot]'
@@ -60,6 +66,3 @@ jobs:
             git commit -m 'chore: update quote snapshot and source status'
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
-      - name: Fail visibly on incomplete or zero quote coverage
-        if: steps.fetch.outcome == 'failure'
-        run: exit 1

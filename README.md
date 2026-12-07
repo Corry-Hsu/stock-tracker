@@ -8,7 +8,7 @@
 
 1. 新增或編輯標的，選擇上市（TWSE）或上櫃（TPEX）。股數以「股」為單位。
 2. 開啟網站或點選「同步網路報價」會讀取最近一次雲端報價快照 `quotes.json`，不會從網頁逐檔轟炸公開代理。此按鈕只重新讀取快照，不會觸發 Actions；要立即取得新行情，至 Actions → Sync Taiwan Stock Quotes → Run workflow。
-3. 雲端在台北時間平日 09:07–13:52 每 15 分鐘嘗試同步；GitHub 排程可能延後，不是逐秒即時行情。先用官方 TWSE/TPEx MIS 單次批次（上市、上櫃、ETF），鉅亨補缺，再用 Yahoo JSON 補缺（最多 2 個並行，429 後停止新增 Yahoo 請求）。每次請求含讀取內容最多 6 秒，整輪最多 45 秒。報價顯示來源與真實成交時間，超過 30 分鐘標示較舊／休市行情。失敗保留原價，不以買賣掛價或昨收冒充最新成交。
+3. 雲端在推送至 main 或手動執行 workflow 時嘗試同步，目前沒有定時排程，也不是逐秒即時行情。先用官方 TWSE/TPEx MIS 單次批次（上市、上櫃、ETF），鉅亨補缺，再用 Yahoo JSON 補缺（最多 2 個並行，429 後停止新增 Yahoo 請求）。每次請求含讀取內容最多 6 秒，整輪最多 45 秒。報價顯示來源與真實成交時間，超過 30 分鐘標示較舊／休市行情。失敗保留原價，不以買賣掛價或昨收冒充最新成交。
 4. 手動修改現價可試算，該筆會標記為手動價格。已出場標的鎖定 exitPrice，不參與網路報價更新。
 5. 修改存於目前瀏覽器的 localStorage，請定期匯出 JSON 備份。裝置、瀏覽器、網址來源之間不會自動同步；清除網站資料會移除本機紀錄。網站操作不會回寫 GitHub 檔案。
 
@@ -28,7 +28,7 @@
 
 Actions 只提交 quotes.json，不改寫 portfolio.json 或 HTML。正式 Pages 網址優先從公開儲存庫的 raw.githubusercontent.com/main/quotes.json 讀取，失敗才回退同站檔案；使用 no-store 與時間參數避免快取。這也避開 GITHUB_TOKEN 提交不會再次觸發 Pages 建置的限制。其他主機讀取同站 quotes.json；fork 請按自己的網址調整 cloudQuoteUrls。
 
-PR 自動做離線測試、真實網路同步、同步後再測試與持倉不變檢查，生成檔只上傳至 Actions artifact。只有在預設分支的排程／手動執行才提交報價；推送遇到其他更新時會安全失敗，不強制覆寫。每輪報告可在 Actions summary 與 artifact 查看。
+PR 自動做離線測試、真實網路同步、同步後再測試與持倉不變檢查，生成檔只上傳至 Actions artifact。只有在預設分支的推送／手動執行才提交通過驗證的報價快照；推送遇到其他更新時會安全失敗，不強制覆寫。每輪報告可在 Actions summary 與 artifact 查看。
 
 ## 本次故障根因
 
@@ -39,11 +39,11 @@ PR 自動做離線測試、真實網路同步、同步後再測試與持倉不�
 
 ## 驗證
 
-使用 Node.js 22 或以上，在專案根目錄執行 `node --test tests/*.test.*`。
+使用 Node.js 24，在專案根目錄執行 `node --test tests/*.test.*`。
 
-離線測試以隔離的瀏覽器物件替身與來源回應執行，涵蓋逾時（含內容卡住）、整輪取消、部分／零成功、HTTP 429、HTTP 200 內容錯誤、重複持倉、TWSE/TPEX/ETF、真實成交價與時間、錯誤市場、舊資料回退、雲端快照合併、操作中編輯、出場鎖定與持倉檔位元不變。測試本身不向行情服務發送請求。
+離線測試以隔離的瀏覽器物件替身與來源回應執行，涵蓋逾時（含內容卡住）、整輪取消、部分／零成功、HTTP 429、HTTP 200 內容錯誤、重複持倉、TWSE/TPEX/ETF、真實成交價與時間、錯誤市場、舊資料回退、雲端快照合併、操作中編輯、出場鎖定與持倉檔位元不變。測試本身不向行情服務發送請求。固定情境使用合成 fixture；正式 portfolio.json 與 HTML 的離線備份各自驗證結構、加總及分組，不要求兩者內容相同。抓價後另依當下的追蹤標的集合驗證報價快照。
 
-手動整合驗證：`node scripts/sync-quotes.mjs`，再執行全部測試及 `git diff --exit-code -- portfolio.json index.html`。請勿將 quoteTime（行情時間）與 attemptedAt（同步嘗試時間）混用。
+手動整合驗證：`node scripts/sync-quotes.mjs`，再執行全部測試、`node scripts/verify-quote-report.mjs` 及 `git diff --exit-code -- portfolio.json index.html`。請勿將 quoteTime（行情時間）與 attemptedAt（同步嘗試時間）混用。
 
 ## 模擬交易補登（2026 年 11 月）
 
