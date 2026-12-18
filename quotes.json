@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "attemptedAt": "2026-12-15T07:14:29.697Z",
-  "lastSuccessAt": "2026-12-15T07:14:29.697Z",
+  "attemptedAt": "2026-12-18T03:43:20.953Z",
+  "lastSuccessAt": "2026-12-18T03:43:20.953Z",
   "status": "ok",
   "requested": 17,
   "updated": 17,
@@ -10,129 +10,239 @@
   "sources": [
     {
       "source": "TWSE MIS",
+      "status": "error",
+      "accepted": 0,
+      "error": "request timeout",
+      "durationMs": 6003
+    },
+    {
+      "source": "Cnyes",
+      "status": "error",
+      "accepted": 0,
+      "error": "Cnyes 5031: Redis連線錯誤",
+      "durationMs": 396
+    },
+    {
+      "source": "Yahoo 2368.TW",
       "status": "ok",
-      "accepted": 17,
-      "durationMs": 812
+      "accepted": 1,
+      "durationMs": 175
+    },
+    {
+      "source": "Yahoo 3231.TW",
+      "status": "ok",
+      "accepted": 1,
+      "durationMs": 172
+    },
+    {
+      "source": "Yahoo 2330.TW",
+      "status": "ok",
+      "accepted": 1,
+      "durationMs": 119
+    },
+    {
+      "source": "Yahoo 2408.TW",
+      "status": "ok",
+      "accepted": 1,
+      "durationMs": 101
+    },
+    {
+      "source": "Yahoo 6505.TW",
+      "status": "ok",
+      "accepted": 1,
+      "durationMs": 95
+    },
+    {
+      "source": "Yahoo 6147.TWO",
+      "status": "ok",
+      "accepted": 1,
+      "durationMs": 103
+    },
+    {
+      "source": "Yahoo 2449.TW",
+      "status": "ok",
+      "accepted": 1,
+      "durationMs": 92
+    },
+    {
+      "source": "Yahoo 8021.TW",
+      "status": "ok",
+      "accepted": 1,
+      "durationMs": 93
+    },
+    {
+      "source": "Yahoo 1101.TW",
+      "status": "ok",
+      "accepted": 1,
+      "durationMs": 89
+    },
+    {
+      "source": "Yahoo 1303.TW",
+      "status": "ok",
+      "accepted": 1,
+      "durationMs": 96
+    },
+    {
+      "source": "Yahoo 00981A.TW",
+      "status": "ok",
+      "accepted": 1,
+      "durationMs": 95
+    },
+    {
+      "source": "Yahoo 5269.TW",
+      "status": "ok",
+      "accepted": 1,
+      "durationMs": 87
+    },
+    {
+      "source": "Yahoo 0050.TW",
+      "status": "ok",
+      "accepted": 1,
+      "durationMs": 158
+    },
+    {
+      "source": "Yahoo 3017.TW",
+      "status": "ok",
+      "accepted": 1,
+      "durationMs": 97
+    },
+    {
+      "source": "Yahoo 2059.TW",
+      "status": "ok",
+      "accepted": 1,
+      "durationMs": 138
+    },
+    {
+      "source": "Yahoo 8046.TW",
+      "status": "ok",
+      "accepted": 1,
+      "durationMs": 91
+    },
+    {
+      "source": "Yahoo 2383.TW",
+      "status": "ok",
+      "accepted": 1,
+      "durationMs": 117
     }
   ],
   "quotes": {
     "TWSE:2368": {
-      "price": 623,
-      "prevClose": 640,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 688,
+      "prevClose": 718,
+      "quoteTime": "2026-12-18T03:23:12.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     },
     "TWSE:3231": {
-      "price": 141,
-      "prevClose": 146.5,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 149.5,
+      "prevClose": 144,
+      "quoteTime": "2026-12-18T03:23:26.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     },
     "TWSE:2330": {
-      "price": 2000,
-      "prevClose": 2050,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 2125,
+      "prevClose": 2090,
+      "quoteTime": "2026-12-18T03:23:16.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     },
     "TWSE:2408": {
-      "price": 278.5,
-      "prevClose": 286.5,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 301.5,
+      "prevClose": 317.5,
+      "quoteTime": "2026-12-18T03:23:25.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     },
     "TWSE:6505": {
-      "price": 70.9,
-      "prevClose": 73.1,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 72.4,
+      "prevClose": 74.3,
+      "quoteTime": "2026-12-18T03:23:24.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     },
     "TPEX:6147": {
-      "price": 119.5,
-      "prevClose": 124.5,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 135,
+      "prevClose": 136,
+      "quoteTime": "2026-12-18T03:23:23.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     },
     "TWSE:2449": {
-      "price": 151,
-      "prevClose": 159,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 167.5,
+      "prevClose": 172,
+      "quoteTime": "2026-12-18T03:23:21.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     },
     "TWSE:8021": {
-      "price": 211,
-      "prevClose": 223,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 218,
+      "prevClose": 231,
+      "quoteTime": "2026-12-18T03:23:24.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     },
     "TWSE:1101": {
-      "price": 23,
-      "prevClose": 23.5,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 23.75,
+      "prevClose": 23.15,
+      "quoteTime": "2026-12-18T03:23:23.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     },
     "TWSE:1303": {
-      "price": 186.5,
-      "prevClose": 201.5,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 203,
+      "prevClose": 215.5,
+      "quoteTime": "2026-12-18T03:23:25.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     },
     "TWSE:00981A": {
-      "price": 19.3,
-      "prevClose": 19.98,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 20.94,
+      "prevClose": 21.32,
+      "quoteTime": "2026-12-18T03:23:26.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     },
     "TWSE:5269": {
-      "price": 1070,
-      "prevClose": 1070,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 1245,
+      "prevClose": 1180,
+      "quoteTime": "2026-12-18T03:22:54.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     },
     "TWSE:0050": {
-      "price": 85,
-      "prevClose": 87.05,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 90.35,
+      "prevClose": 89.95,
+      "quoteTime": "2026-12-18T03:23:26.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     },
     "TWSE:3017": {
-      "price": 2205,
-      "prevClose": 2335,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 2525,
+      "prevClose": 2580,
+      "quoteTime": "2026-12-18T03:21:01.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     },
     "TWSE:2059": {
-      "price": 5540,
-      "prevClose": 5830,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 5920,
+      "prevClose": 5990,
+      "quoteTime": "2026-12-18T03:21:33.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     },
     "TWSE:8046": {
-      "price": 483.5,
-      "prevClose": 516,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 500,
+      "prevClose": 539,
+      "quoteTime": "2026-12-18T03:22:20.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     },
     "TWSE:2383": {
-      "price": 3550,
-      "prevClose": 3660,
-      "quoteTime": "2026-12-15T05:30:00.000Z",
-      "quoteSource": "TWSE MIS",
+      "price": 3830,
+      "prevClose": 4010,
+      "quoteTime": "2026-12-18T03:23:23.000Z",
+      "quoteSource": "Yahoo Finance",
       "priceType": "trade"
     }
   }
